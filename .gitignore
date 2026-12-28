@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+
+# Local model weights (start.sh downloads Depth Anything V2 Small ONNX automatically once)
+models/*.onnx
+
+# Runtime user data, API keys & generated media
+data/projects/
+data/smoke_depth_cache/
+data/settings.json
+data/brand_kit.json
+data/brand_logo.*
+*.inmoreel_depth_cache/
+.env
+
+# Generated music cache (music_engine.py generates the 5 stereo WAV tracks automatically on startup)
+assets/music/*.wav
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.tmp
+*.log
