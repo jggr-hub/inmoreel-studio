@@ -4,6 +4,25 @@ Convierte fotos inmobiliarias en recorridos de video **3D reales** con paralaje 
 
 Incluye además un **Director IA opcional** que funciona localmente sin claves, o conectando **OpenRouter Free** / **DeepSeek** para clasificar fotos, ordenar el recorrido y redactar textos comerciales para Instagram/TikTok y portales.
 
+## Versión web 100% navegador (sin instalar nada)
+
+La carpeta [`docs/`](docs/) contiene una versión **100% HTML/CSS/JS estática** que funciona directamente en el navegador sin Python ni backend:
+
+- **Vista previa WebGL2 3D** + mapa de profundidad instantáneo + botón **"Mejorar 3D con IA"** (descarga Depth Anything V2 Small una sola vez en tu navegador vía Transformers.js).
+- **5 pistas de música estéreo** sintetizadas en el navegador con **Web Audio API** (o sube tu propio MP3/WAV).
+- **Exportación directa en el navegador** (`.MP4` en Chrome/Edge/Safari modernos o `.WebM` como respaldo) con transiciones, título editorial, logo, tarjeta final de contacto y música.
+- **Proyectos y Kit de marca** guardados en `localStorage` + Director IA opcional (OpenRouter Free / DeepSeek).
+
+### Publicar en Netlify (funciona con repositorio privado)
+1. Entra a [app.netlify.com](https://app.netlify.com/) → **Add new site → Import an existing project → GitHub**.
+2. Selecciona **`jggr-hub/inmoreel-studio`**.
+3. Netlify leerá automáticamente [`netlify.toml`](netlify.toml) (`publish = "docs"`). Pulsa **Deploy**.
+
+### Publicar en GitHub Pages (requiere repositorio público en plan gratuito)
+1. Ve a **Settings → Pages** en tu repo de GitHub.
+2. En **Build and deployment**, selecciona **Branch: `main`** y **Folder: `/docs`**.
+3. Guarda y abre la URL `https://jggr-hub.github.io/inmoreel-studio/`.
+
 ## Cómo funciona (y en qué supera a Imoframe)
 
 | Aspecto | Imoframe | InmoReel Studio |

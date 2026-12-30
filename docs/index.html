@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>InmoReel Studio — Recorridos 3D inmobiliarios directo en tu navegador</title>
+  <meta name="description" content="Convierte fotos de propiedades en recorridos de video 3D suaves con profundidad, música estéreo y tu marca. 100% en tu navegador, gratis y sin instalar nada." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=3" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 10.5L12 3l9 7.5"></path>
+          <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"></path>
+          <polygon points="10,12 15,15 10,18" fill="currentColor" stroke="none"></polygon>
+        </svg>
+      </div>
+      <span class="brand-name">InmoReel</span>
+      <span class="brand-tag">Web · 100% Navegador</span>
+    </div>
+
+    <div class="topbar-center">
+      <input id="projectNameInput" class="project-name-input" type="text" value="Nuevo recorrido" aria-label="Nombre del proyecto" />
+    </div>
+
+    <div class="topbar-actions">
+      <button id="btnProjects" class="btn btn-sm" type="button">Proyectos</button>
+      <button id="btnAiSettings" class="btn btn-sm" type="button">
+        <span id="aiStatusDot" class="status-dot"></span>
+        <span id="aiStatusLabel">Motor local</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left Column: Live WebGL 3D Stage + Filmstrip + Exported Video -->
+    <section class="stage-col">
+      <div class="stage-card">
+        <div class="stage-toolbar">
+          <div class="segmented" role="group" aria-label="Formato de video">
+            <button type="button" data-aspect="16:9" class="active">16:9 Horizontal</button>
+            <button type="button" data-aspect="9:16">9:16 Vertical</button>
+            <button type="button" data-aspect="1:1">1:1 Cuadrado</button>
+          </div>
+          <div class="stage-tools-right">
+            <button id="btnTogglePlay" class="btn btn-sm" type="button">Pausar</button>
+            <button id="btnToggleDepth" class="btn btn-sm" type="button">Ver mapa 3D</button>
+            <button id="btnToggleTitlePreview" class="btn btn-sm" type="button">Título visible</button>
+          </div>
+        </div>
+
+        <div class="viewport-shell">
+          <div id="viewportFrame" class="viewport-frame">
+            <canvas id="previewCanvas"></canvas>
+            <img id="previewFallbackImg" class="preview-fallback-img hidden" alt="Vista previa" />
+
+            <!-- Live HTML overlay previews mirroring exported video -->
+            <div id="ovRoomLabel" class="ov-room-label hidden"></div>
+            <img id="ovLogo" class="ov-logo pos-top-right hidden" alt="Logo agencia" />
+            <div id="ovTitle" class="ov-title hidden">
+              <div id="ovBadge" class="ov-badge">EN VENTA</div>
+              <div id="ovTitleText" class="ov-title-text"></div>
+              <div id="ovLocation" class="ov-location"></div>
+              <div id="ovPrice" class="ov-price"></div>
+              <div id="ovSpecs" class="ov-specs"></div>
+            </div>
+
+            <!-- Empty state dropzone -->
+            <div id="dropzone" class="dropzone">
+              <h1>Convierte tus fotos en recorridos 3D</h1>
+              <p>Funciona 100% en tu navegador sin instalar nada ni pagar APIs. Sube fotos, arrástralas aquí, pégalas con Ctrl+V o prueba la Villa Demo.</p>
+              <div class="dropzone-actions">
+                <label id="btnEmptyUpload" for="photoInput" class="btn btn-accent">Elegir fotos</label>
+                <button id="btnEmptyUrl" class="btn" type="button">Pegar URL</button>
+                <button id="btnLoadDemo" class="btn" type="button">Probar con Villa Demo</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="uploadBanner" class="upload-banner hidden" role="status" aria-live="polite"></div>
+
+        <div class="preview-hint">
+          <span id="previewCaption">Vista previa 3D en tu navegador · Arrastra o pega fotos (Ctrl+V)</span>
+          <span id="previewDurationSummary">0 tomas · 0.0 s</span>
+        </div>
+      </div>
+
+      <!-- Filmstrip / Shot Sequence -->
+      <div class="filmstrip-card">
+        <div class="filmstrip-header">
+          <div class="filmstrip-title">
+            Secuencia de tomas <span id="shotCountBadge" class="pill-count">0</span>
+          </div>
+          <div class="filmstrip-actions">
+            <button id="btnUpgradeDepthAI" class="btn btn-sm" type="button" disabled title="Descarga Depth Anything V2 Small una sola vez en tu navegador">
+              Mejorar 3D con IA
+            </button>
+            <button id="btnAiDirector" class="btn btn-sm btn-primary" type="button" disabled>
+              Ordenar y sugerir con IA
+            </button>
+            <button id="btnAddUrl" class="btn btn-sm" type="button">Pegar URL</button>
+            <label id="btnAddPhotos" for="photoInput" class="btn btn-sm">+ Añadir fotos</label>
+          </div>
+        </div>
+        <div id="filmstrip" class="filmstrip-scroll"></div>
+      </div>
+
+      <!-- Finished Video & Copy -->
+      <div id="resultCard" class="result-card hidden">
+        <div class="filmstrip-header" style="margin-bottom: 6px;">
+          <div class="filmstrip-title">Videos listos para publicar</div>
+        </div>
+        <div id="resultVideos" class="result-video-grid"></div>
+      </div>
+
+      <div id="copyCard" class="result-card hidden">
+        <div class="filmstrip-header" style="margin-bottom: 4px;">
+          <div class="filmstrip-title">Textos comerciales sugeridos</div>
+          <span id="copyProviderTag" class="pill-count">local</span>
+        </div>
+        <div class="copy-grid">
+          <div class="field" style="margin-bottom: 0;">
+            <label for="copyIg">
+              Caption Instagram / TikTok
+              <button type="button" class="btn btn-sm btn-ghost" data-copy="copyIg">Copiar</button>
+            </label>
+            <textarea id="copyIg" readonly></textarea>
+          </div>
+          <div class="field" style="margin-bottom: 0;">
+            <label for="copyPortal">
+              Descripción para portales
+              <button type="button" class="btn btn-sm btn-ghost" data-copy="copyPortal">Copiar</button>
+            </label>
+            <textarea id="copyPortal" readonly></textarea>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: 5-Step Inspector -->
+    <aside class="inspector-card">
+      <nav class="tabs" role="tablist" aria-label="Pasos de personalización">
+        <button type="button" class="tab-btn active" data-tab="tomas" role="tab">1. Tomas</button>
+        <button type="button" class="tab-btn" data-tab="filtro" role="tab">2. Filtro</button>
+        <button type="button" class="tab-btn" data-tab="titulo" role="tab">3. Título</button>
+        <button type="button" class="tab-btn" data-tab="marca" role="tab">4. Marca</button>
+        <button type="button" class="tab-btn" data-tab="exportar" role="tab">5. Video</button>
+      </nav>
+
+      <!-- Tab 1: Shots -->
+      <div id="tab-tomas" class="tab-panel active">
+        <h2 class="section-heading">Movimiento de cámara</h2>
+        <p id="selectedShotInfo" class="section-sub">Selecciona una foto para personalizar su recorrido 3D.</p>
+
+        <div id="animGrid" class="anim-grid"></div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="shotDurationRange">Duración toma <span id="shotDurationVal">2.8 s</span></label>
+            <input id="shotDurationRange" type="range" min="1.6" max="5.0" step="0.1" value="2.8" />
+          </div>
+          <div class="field">
+            <label for="shotParallaxRange">Efecto 3D <span id="shotParallaxVal">100%</span></label>
+            <input id="shotParallaxRange" type="range" min="0" max="1.4" step="0.05" value="1.0" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="shotLabelInput">Etiqueta del ambiente (opcional)</label>
+          <input id="shotLabelInput" type="text" placeholder="Ej: Living doble altura, Piscina, Suite..." maxlength="42" />
+        </div>
+
+        <hr class="divider" />
+
+        <div class="field">
+          <label for="transitionSelect">Transición entre tomas</label>
+          <select id="transitionSelect"></select>
+        </div>
+
+        <div class="field">
+          <label>Encuadre cuando la foto es horizontal y el video vertical (9:16)</label>
+          <div id="framingList" class="framing-list"></div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Filters -->
+      <div id="tab-filtro" class="tab-panel">
+        <h2 class="section-heading">Elige un filtro</h2>
+        <p class="section-sub">Corrección de color editorial aplicada en vivo y en la exportación.</p>
+        <div id="filterGrid" class="filter-grid"></div>
+      </div>
+
+      <!-- Tab 3: Title -->
+      <div id="tab-titulo" class="tab-panel">
+        <h2 class="section-heading">Título de apertura</h2>
+        <p class="section-sub">Se muestra con degradado sutil únicamente sobre la primera toma.</p>
+
+        <div class="toggle-row">
+          <div class="toggle-info">
+            <span class="toggle-title">Mostrar título inicial</span>
+            <span class="toggle-desc">Activa o desactiva la portada del video</span>
+          </div>
+          <label class="switch">
+            <input id="chkShowTitle" type="checkbox" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="toggle-row">
+          <div class="toggle-info">
+            <span class="toggle-title">Etiquetas de ambiente</span>
+            <span class="toggle-desc">Muestra el nombre de cada espacio arriba</span>
+          </div>
+          <label class="switch">
+            <input id="chkRoomLabels" type="checkbox" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="field">
+          <label for="ovBadgeInput">Etiqueta superior</label>
+          <input id="ovBadgeInput" type="text" placeholder="EN VENTA" maxlength="24" />
+        </div>
+        <div class="field">
+          <label for="ovTitleInput">Título de la propiedad</label>
+          <input id="ovTitleInput" type="text" placeholder="Ej: Casa Mediterránea Vista al Mar" maxlength="64" />
+        </div>
+        <div class="field">
+          <label for="ovLocationInput">Ubicación</label>
+          <input id="ovLocationInput" type="text" placeholder="Ej: Las Condes, Santiago" maxlength="56" />
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="ovPriceInput">Precio</label>
+            <input id="ovPriceInput" type="text" placeholder="Ej: UF 14.500" maxlength="32" />
+          </div>
+          <div class="field">
+            <label for="ovSpecsInput">Características</label>
+            <input id="ovSpecsInput" type="text" placeholder="4 dorm · 3 baños · 240 m²" maxlength="44" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 4: Brand -->
+      <div id="tab-marca" class="tab-panel">
+        <h2 class="section-heading">Tu marca y contacto</h2>
+        <p class="section-sub">Se guarda en tu navegador y se reutiliza en tus próximos recorridos.</p>
+
+        <div class="logo-preview-box">
+          <img id="logoThumb" class="hidden" alt="Vista previa de logo" />
+          <div style="flex: 1; min-width: 0;">
+            <strong style="font-size: 12.5px; display: block;">Logo de tu corredora o agencia</strong>
+            <span id="logoStatus" style="font-size: 11px; color: var(--ink-muted);">Sin logo cargado (PNG o JPG)</span>
+          </div>
+          <label id="btnUploadLogo" for="logoInput" class="btn btn-sm">Subir</label>
+          <button id="btnRemoveLogo" class="btn btn-sm btn-ghost hidden" type="button">Quitar</button>
+        </div>
+
+        <div class="toggle-row">
+          <div class="toggle-info">
+            <span class="toggle-title">Mostrar logo en el video</span>
+            <span class="toggle-desc">Visible de forma discreta en la esquina</span>
+          </div>
+          <label class="switch">
+            <input id="chkUseLogo" type="checkbox" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="field">
+          <label for="logoPosSelect">Posición del logo</label>
+          <select id="logoPosSelect">
+            <option value="top-right">Esquina superior derecha</option>
+            <option value="top-left">Esquina superior izquierda</option>
+            <option value="bottom-right">Esquina inferior derecha</option>
+          </select>
+        </div>
+
+        <div class="toggle-row">
+          <div class="toggle-info">
+            <span class="toggle-title">Pantalla final de contacto</span>
+            <span class="toggle-desc">Cierre de 2.6 s con tus datos y botón</span>
+          </div>
+          <label class="switch">
+            <input id="chkShowEndcard" type="checkbox" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="field">
+          <label for="ovAgentInput">Nombre o agencia</label>
+          <input id="ovAgentInput" type="text" placeholder="Ej: Sofía Márquez · Propiedades" />
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="ovPhoneInput">Teléfono / WhatsApp</label>
+            <input id="ovPhoneInput" type="text" placeholder="+56 9 8765 4321" />
+          </div>
+          <div class="field">
+            <label for="ovEmailInput">Correo</label>
+            <input id="ovEmailInput" type="email" placeholder="hola@tuagencia.cl" />
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="ovWebInput">Instagram o sitio web</label>
+            <input id="ovWebInput" type="text" placeholder="@tuagencia" />
+          </div>
+          <div class="field">
+            <label for="ovCtaInput">Llamado a la acción</label>
+            <input id="ovCtaInput" type="text" placeholder="Agenda tu visita" />
+          </div>
+        </div>
+
+        <button id="btnSaveBrandKit" class="btn btn-sm" style="width: 100%;" type="button">
+          Guardar como Kit de marca por defecto
+        </button>
+      </div>
+
+      <!-- Tab 5: Music & Export -->
+      <div id="tab-exportar" class="tab-panel">
+        <h2 class="section-heading">Música y exportación</h2>
+        <p class="section-sub">Audio estéreo sintetizado en tu navegador o sube tu propia pista MP3/WAV.</p>
+
+        <div id="musicList" class="music-list"></div>
+
+        <div class="field-row" style="align-items: end;">
+          <div class="field">
+            <label for="musicVolumeRange">Volumen <span id="musicVolumeVal">78%</span></label>
+            <input id="musicVolumeRange" type="range" min="0.1" max="1.0" step="0.02" value="0.78" />
+          </div>
+          <div class="field">
+            <label id="btnUploadMusic" for="musicInput" class="btn btn-sm" style="width: 100%;">Subir MP3 / WAV</label>
+          </div>
+        </div>
+
+        <hr class="divider" />
+
+        <div class="field-row">
+          <div class="field">
+            <label for="exportAspectSelect">Formato principal</label>
+            <select id="exportAspectSelect">
+              <option value="16:9">16:9 Horizontal</option>
+              <option value="9:16">9:16 Vertical (Reels)</option>
+              <option value="1:1">1:1 Cuadrado</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="exportQualitySelect">Calidad</label>
+            <select id="exportQualitySelect">
+              <option value="fast">720p Rápido</option>
+              <option value="hd">1080p Full HD</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="toggle-row">
+          <div class="toggle-info">
+            <span class="toggle-title">Exportar 16:9 + 9:16 juntos</span>
+            <span class="toggle-desc">Genera versión portales y Reels seguidos</span>
+          </div>
+          <label class="switch">
+            <input id="chkBothAspects" type="checkbox" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div id="codecNote" class="section-sub" style="margin-bottom: 10px;"></div>
+
+        <button id="btnRender" class="btn btn-accent btn-lg" type="button" disabled>
+          Exportar video gratis
+        </button>
+
+        <div id="progressBox" class="progress-box hidden">
+          <div class="progress-bar-track">
+            <div id="progressFill" class="progress-bar-fill"></div>
+          </div>
+          <div class="progress-msg">
+            <span id="progressMsg">Preparando...</span>
+            <span id="progressPct">0%</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Hidden File Inputs -->
+  <input id="photoInput" type="file" accept="image/*" multiple class="file-input-hidden" />
+  <input id="logoInput" type="file" accept="image/*" class="file-input-hidden" />
+  <input id="musicInput" type="file" accept="audio/*" class="file-input-hidden" />
+
+  <!-- Global Drag Overlay -->
+  <div id="globalDropOverlay" class="global-drop-overlay hidden" aria-hidden="true">
+    <div class="global-drop-box">
+      <strong>Suelta tus fotos aquí</strong>
+      <span>Se procesarán directo en tu navegador sin subirlas a ningún servidor</span>
+    </div>
+  </div>
+
+  <!-- URL Import Modal -->
+  <div id="modalUrlPhotos" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalUrlTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modalUrlTitle">Añadir fotos por enlace</h2>
+        <button class="btn btn-sm btn-ghost" data-close="modalUrlPhotos" type="button">Cerrar</button>
+      </div>
+      <p class="section-sub">Pega enlaces directos de imagen (<code>https://...</code>), uno por línea. Si un sitio bloquea CORS, descárgala y súbela con <strong>Elegir fotos</strong>.</p>
+      <div class="field">
+        <label for="urlPhotosTextarea">Enlaces de imágenes</label>
+        <textarea id="urlPhotosTextarea" rows="5" placeholder="https://ejemplo.cl/fachada.jpg&#10;https://ejemplo.cl/living.jpg"></textarea>
+      </div>
+      <div style="display: flex; gap: 10px; justify-content: flex-end;">
+        <button class="btn btn-ghost" data-close="modalUrlPhotos" type="button">Cancelar</button>
+        <button id="btnSubmitUrlPhotos" class="btn btn-accent" type="button">Importar fotos</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI Settings Modal -->
+  <div id="modalAi" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalAiTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modalAiTitle">Director IA (Opcional)</h2>
+        <button class="btn btn-sm btn-ghost" data-close="modalAi" type="button">Cerrar</button>
+      </div>
+      <div class="info-callout">
+        Todo el video y la música funcionan <strong>100% en tu navegador sin claves ni costos</strong>. Opcionalmente puedes guardar una clave de <strong>OpenRouter Free</strong> o <strong>DeepSeek</strong> (solo en tu navegador) para redactar copys comerciales y ordenar tomas.
+      </div>
+      <div class="field">
+        <label for="aiProviderSelect">Proveedor</label>
+        <select id="aiProviderSelect">
+          <option value="none">Sin API (100% local gratis)</option>
+          <option value="openrouter">OpenRouter Free</option>
+          <option value="deepseek">DeepSeek API</option>
+          <option value="custom">Compatible OpenAI (custom)</option>
+        </select>
+      </div>
+      <div id="aiKeyGroup" class="hidden">
+        <div class="field">
+          <label for="aiApiKeyInput">API Key <span id="aiKeySavedHint"></span></label>
+          <input id="aiApiKeyInput" type="password" placeholder="Pega tu clave (se guarda solo en localStorage)" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="aiModelInput">Modelo</label>
+          <input id="aiModelInput" type="text" placeholder="openrouter/free o deepseek-chat" />
+        </div>
+        <div class="field">
+          <label for="aiBaseUrlInput">Base URL</label>
+          <input id="aiBaseUrlInput" type="url" placeholder="https://openrouter.ai/api/v1" />
+        </div>
+      </div>
+      <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px;">
+        <button id="btnClearAiKey" class="btn btn-ghost hidden" type="button">Borrar clave</button>
+        <button id="btnSaveAiSettings" class="btn btn-primary" type="button">Guardar ajustes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Projects Modal -->
+  <div id="modalProjects" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalProjectsTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modalProjectsTitle">Mis proyectos</h2>
+        <button class="btn btn-sm btn-ghost" data-close="modalProjects" type="button">Cerrar</button>
+      </div>
+      <button id="btnNewProject" class="btn btn-accent" style="width: 100%; margin-bottom: 14px;" type="button">
+        + Crear nuevo recorrido
+      </button>
+      <div id="projectsList"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="preview3d.js?v=3"></script>
+  <script src="depth_browser.js?v=3"></script>
+  <script src="music_browser.js?v=3"></script>
+  <script src="ai_browser.js?v=3"></script>
+  <script src="exporter.js?v=3"></script>
+  <script src="app.js?v=3"></script>
+</body>
+</html>
